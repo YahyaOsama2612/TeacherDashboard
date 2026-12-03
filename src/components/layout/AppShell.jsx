@@ -4,6 +4,7 @@ import { useTeacherData } from '../../context/TeacherDataContext'
 import { useAuth } from '../../hooks/useAuth'
 import { fmtLongDate, fmtTime, initials, relDay, timeAgo, todayISO } from '../../lib/format'
 import ModalHost from '../modals/ModalHost'
+import RequiredStudentRatings from '../RequiredStudentRatings'
 
 const TITLES = { dashboard: 'Dashboard', sessions: 'Sessions', students: 'My Students', ratings: 'Ratings', requests: 'Requests', profile: 'My Profile', workspace: 'Workspace' }
 const SIDEBAR_KEY = 'mp_t_sidebar'
@@ -261,6 +262,7 @@ export default function AppShell() {
       )}
 
       <ModalHost />
+      <RequiredStudentRatings />
 
       {toast && (
         <div className="fixed bottom-20 lg:bottom-6 right-6 left-6 sm:left-auto z-[120] bg-gray-900 text-white text-sm font-medium px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2 fade-in" role="status" aria-live="polite">

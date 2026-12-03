@@ -5,6 +5,7 @@ import FeedbackModal from './FeedbackModal'
 import CancelRequestModal from './CancelRequestModal'
 import MaterialsModal from './MaterialsModal'
 import AfterClassModal from './AfterClassModal'
+import RateStudentsModal from './RateStudentsModal'
 
 const MODALS = {
   link: MeetingLinkModal,
@@ -13,6 +14,7 @@ const MODALS = {
   cancel: CancelRequestModal,
   materials: MaterialsModal,
   afterclass: AfterClassModal,
+  ratestudents: RateStudentsModal,
 }
 
 /** Renders whichever session modal is open (opened from any screen via openModal(kind, sessionId)). */

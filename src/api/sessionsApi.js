@@ -105,4 +105,16 @@ export const sessionsApi = {
   },
 }
 
+/**
+ * The teacher rates every student after every session (1–5 stars + a comment) — required.
+ * GET /api/teacher/sessions/student-ratings/pending → { pending: [session + students], minComment }
+ * GET /api/teacher/sessions/:id/student-ratings     → { session, minComment }
+ * PUT /api/teacher/sessions/:id/student-ratings     { ratings: [{ studentId, stars, comment }] }
+ */
+export const studentRatingsApi = {
+  pending: () => axiosClient.get('/api/teacher/sessions/student-ratings/pending'),
+  get: (sessionId) => axiosClient.get(`/api/teacher/sessions/${sessionId}/student-ratings`),
+  save: (sessionId, ratings) => axiosClient.put(`/api/teacher/sessions/${sessionId}/student-ratings`, { ratings }),
+}
+
 export default sessionsApi
