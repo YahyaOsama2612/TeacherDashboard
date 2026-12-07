@@ -1,3 +1,4 @@
+import { DOC_ACCEPT, isDocFile } from '../../lib/docs'
 import { useRef, useState } from 'react'
 import { useTeacherData } from '../../context/TeacherDataContext'
 import sessionsApi from '../../api/sessionsApi'
@@ -22,7 +23,7 @@ export default function AfterClassModal({ session: s, onClose }) {
 
   const pick = (f) => {
     if (!f) return
-    if (!/\.pdf$/i.test(f.name) && f.type !== 'application/pdf') { setError('Please choose a PDF file.'); return }
+    if (!isDocFile(f)) { setError('Please choose a PDF or PowerPoint (PPTX) file.'); return }
     setError('')
     setFile(f)
   }
@@ -74,7 +75,7 @@ export default function AfterClassModal({ session: s, onClose }) {
             <i className="fa-solid fa-cloud-arrow-up text-2xl text-gray-400 mb-2"></i>
             <p className="text-sm font-semibold text-gray-700">{file ? file.name : current ? 'Replace the PDF' : 'Drop the PDF here or click to choose'}</p>
           </button>
-          <input ref={input} type="file" accept="application/pdf,.pdf" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
+          <input ref={input} type="file" accept={DOC_ACCEPT} className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
         </div>
 
         <div>

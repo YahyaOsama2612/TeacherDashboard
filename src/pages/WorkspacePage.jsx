@@ -1,3 +1,4 @@
+import { DOC_ACCEPT, isDocFile } from '../lib/docs'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useTeacherData } from '../context/TeacherDataContext'
@@ -69,7 +70,7 @@ function SessionTab({ s }) {
 
   const pick = (f) => {
     if (!f) return
-    if (!/\.pdf$/i.test(f.name) && f.type !== 'application/pdf') { setError('Please choose a PDF file.'); return }
+    if (!isDocFile(f)) { setError('Please choose a PDF or PowerPoint (PPTX) file.'); return }
     setError('')
     setFile(f)
   }
@@ -145,7 +146,7 @@ function SessionTab({ s }) {
           <p className="text-sm font-semibold text-gray-700">{file ? file.name : current ? 'Replace the PDF' : 'Drop a PDF or click to choose'}</p>
           <p className="text-[11px] text-gray-400">{over ? 'Students who attended see it on their session page' : 'Students see it after the session'}</p>
         </button>
-        <input ref={input} type="file" accept="application/pdf,.pdf" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
+        <input ref={input} type="file" accept={DOC_ACCEPT} className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
         {error && <p className="text-xs font-semibold text-red-600 mt-2" role="alert">{error}</p>}
         {file && (
           <div className="flex gap-2 mt-3">
