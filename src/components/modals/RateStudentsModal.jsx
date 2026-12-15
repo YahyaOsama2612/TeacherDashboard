@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { studentRatingsApi } from '../../api/sessionsApi'
+import { portalApi } from '../../api/portalApi'
 import { useTeacherData } from '../../context/TeacherDataContext'
 import { fmtDate, fmtTime, plural } from '../../lib/format'
 import { Avatar, Modal, ModalHeader, Spinner } from '../ui'
 
-/* The teacher rates every student of a session: 1–5 stars and a comment for each (present or absent).
+/* The teacher marks every student of a session present or absent and gives 1–5 stars (both required); a comment is optional.
    RateStudentsForm is used by the required window (can't be closed) and by "Rate students" on a finished session. */
 
 const ATT = {
@@ -31,23 +32,31 @@ function StarPicker({ value, onChange, name }) {
   )
 }
 
-/** Stars + comment for every student; onSaved(result) after a save. */
-export function RateStudentsForm({ session, minComment = 10, onSaved, footerNote, saveLabel = 'Save ratings' }) {
-  const [draft, setDraft] = useState(() => Object.fromEntries(session.students.map((st) => [st.id, { stars: st.rating?.stars || 0, comment: st.rating?.comment || '' }])))
+const marked = (a) => a === 'present' || a === 'absent'
+
+/** Attendance + stars (+ an optional comment) for every student; onSaved(result) after a save. */
+export function RateStudentsForm({ session, minComment = 0, onSaved, footerNote, saveLabel = 'Save ratings' }) {
+  const [draft, setDraft] = useState(() => Object.fromEntries(session.students.map((st) => [st.id, {
+    stars: st.rating?.stars || 0, comment: st.rating?.comment || '', attendance: marked(st.attendance) ? st.attendance : '',
+  }])))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [tried, setTried] = useState(false)
   const set = (id, patch) => setDraft((d) => ({ ...d, [id]: { ...d[id], ...patch } }))
-  const done = (id) => draft[id]?.stars >= 1 && (draft[id]?.comment || '').trim().length >= minComment
+  const commentOk = (id) => !minComment || (draft[id]?.comment || '').trim().length >= minComment
+  const done = (id) => marked(draft[id]?.attendance) && draft[id]?.stars >= 1 && commentOk(id)
   const doneCount = session.students.filter((st) => done(st.id)).length
   const all = doneCount === session.students.length
 
   const save = async () => {
     setTried(true)
-    if (!all) { setError(`Rate every student and write at least ${minComment} characters about each.`); return }
+    if (!all) { setError(`Mark every student present or absent and give each 1–5 stars${minComment ? ` and at least ${minComment} characters` : ''}.`); return }
     setSaving(true)
     setError('')
     try {
+      // attendance first (only what changed): marking present takes a live session from the student's balance, as on the attendance page
+      const changed = session.students.filter((st) => draft[st.id].attendance !== st.attendance).map((st) => ({ studentId: st.id, status: draft[st.id].attendance }))
+      if (changed.length) await portalApi.saveAttendance(session.id, changed)
       const res = await studentRatingsApi.save(session.id, session.students.map((st) => ({ studentId: st.id, stars: draft[st.id].stars, comment: draft[st.id].comment.trim() })))
       onSaved?.(res?.data)
     } catch (e) {
@@ -64,25 +73,35 @@ export function RateStudentsForm({ session, minComment = 10, onSaved, footerNote
           const d = draft[st.id] || { stars: 0, comment: '' }
           const short = (d.comment || '').trim().length
           const missing = tried && !done(st.id)
-          const att = ATT[st.attendance] || ATT.not_marked
+          const noAtt = tried && !marked(d.attendance)
           return (
             <div key={st.id} className={`rounded-2xl border p-4 ${missing ? 'border-red-300 bg-red-50/40' : done(st.id) ? 'border-green-200 bg-green-50/30' : 'border-gray-200 bg-white'}`}>
               <div className="flex flex-wrap items-center gap-3 mb-2">
                 <Avatar name={st.name} />
                 <p className="font-bold text-gray-900 flex-1 min-w-0 truncate">{st.name}</p>
-                <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full border ${att.cls}`}>{att.label}</span>
+                <span className={`inline-flex rounded-xl border p-0.5 ${noAtt ? 'border-red-300' : 'border-gray-200'}`} role="radiogroup" aria-label={`Attendance of ${st.name}`}>
+                  {['present', 'absent'].map((a) => (
+                    <button key={a} type="button" role="radio" aria-checked={d.attendance === a} onClick={() => set(st.id, { attendance: a })}
+                      className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors ${d.attendance === a ? (a === 'present' ? 'bg-green-600 text-white' : 'bg-red-600 text-white') : 'text-gray-500 hover:bg-gray-100'}`}>
+                      {ATT[a].label}
+                    </button>
+                  ))}
+                </span>
                 {done(st.id) && <i className="fa-solid fa-circle-check text-green-600" aria-label="Done"></i>}
               </div>
+              {noAtt && <p className="text-[11px] font-semibold text-red-600 mb-1">Mark {st.name.split(' ')[0]} present or absent</p>}
               <StarPicker value={d.stars} name={st.name} onChange={(n) => set(st.id, { stars: n })} />
               <label className="block mt-2">
-                <span className="sr-only">Comment about {st.name}</span>
+                <span className="sr-only">Comment about {st.name} (optional)</span>
                 <textarea value={d.comment} onChange={(e) => set(st.id, { comment: e.target.value })} rows={2} maxLength={2000}
-                  placeholder={st.attendance === 'absent' ? `Why ${st.name.split(' ')[0]} was absent, what to catch up on…` : `How ${st.name.split(' ')[0]} did today: understanding, participation, what to work on…`}
+                  placeholder={d.attendance === 'absent' ? `Optional: why ${st.name.split(' ')[0]} was absent, what to catch up on…` : `Optional: how ${st.name.split(' ')[0]} did today — understanding, participation, what to work on…`}
                   className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-math-red" />
               </label>
-              <p className={`text-[11px] ${short && short < minComment ? 'text-red-600' : 'text-gray-400'}`}>
-                {short < minComment ? `${minComment - short} more character${minComment - short === 1 ? '' : 's'} needed` : `${short} characters`}
-              </p>
+              {minComment > 0 ? (
+                <p className={`text-[11px] ${short && short < minComment ? 'text-red-600' : 'text-gray-400'}`}>
+                  {short < minComment ? `${minComment - short} more character${minComment - short === 1 ? '' : 's'} needed` : `${short} characters`}
+                </p>
+              ) : <p className="text-[11px] text-gray-400">Comment optional</p>}
             </div>
           )
         })}
@@ -107,12 +126,12 @@ export const sessionMeta = (s) => [s.date && fmtDate(s.date), s.timeFrom && `${f
 /** "Rate students" from a finished session (can be closed; also changes ratings already given). */
 export default function RateStudentsModal({ session: card, onClose }) {
   const { showToast } = useTeacherData()
-  const [state, setState] = useState({ loading: true, error: '', session: null, minComment: 10 })
+  const [state, setState] = useState({ loading: true, error: '', session: null, minComment: 0 })
   useEffect(() => {
     let alive = true
     studentRatingsApi.get(card.id)
-      .then((r) => alive && setState({ loading: false, error: '', session: r?.data?.session || null, minComment: r?.data?.minComment || 10 }))
-      .catch((e) => alive && setState({ loading: false, error: e?.message || 'Could not load the students', session: null, minComment: 10 }))
+      .then((r) => alive && setState({ loading: false, error: '', session: r?.data?.session || null, minComment: r?.data?.minComment ?? 0 }))
+      .catch((e) => alive && setState({ loading: false, error: e?.message || 'Could not load the students', session: null, minComment: 0 }))
     return () => { alive = false }
   }, [card.id])
   const s = state.session

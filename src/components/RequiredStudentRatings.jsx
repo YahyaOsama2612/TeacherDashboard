@@ -15,10 +15,10 @@ export default function RequiredStudentRatings() {
   const { pathname } = useLocation()
   const { showToast } = useTeacherData()
   const [pending, setPending] = useState([])
-  const [minComment, setMinComment] = useState(10)
+  const [minComment, setMinComment] = useState(0)
 
   const load = useCallback(() => studentRatingsApi.pending()
-    .then((r) => { setPending(r?.data?.pending || []); setMinComment(r?.data?.minComment || 10) })
+    .then((r) => { setPending(r?.data?.pending || []); setMinComment(r?.data?.minComment ?? 0) })
     .catch(() => {}), []) // never lock the teacher out because this check failed
 
   // on every page change (a class may have just ended) and every 2 minutes
@@ -42,7 +42,7 @@ export default function RequiredStudentRatings() {
           </p>
           <h3 id="req-rate-title" className="text-lg font-bold text-gray-900">Rate your students — {current.name}</h3>
           <p className="text-xs text-gray-500 mt-0.5">{sessionMeta(current)}</p>
-          <p className="text-xs text-gray-600 mt-2">Give every student 1–5 stars and a short comment (at least {minComment} characters). Admins and the student&apos;s assistant see it.</p>
+          <p className="text-xs text-gray-600 mt-2">Mark every student present or absent and give each 1–5 stars{minComment ? ` and a comment (at least ${minComment} characters)` : '; a comment is optional'}. Admins and the student&apos;s assistant see it.</p>
         </div>
         <RateStudentsForm
           key={current.id}
