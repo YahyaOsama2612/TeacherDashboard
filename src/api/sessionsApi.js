@@ -1,5 +1,8 @@
 import axiosClient from './axiosClient'
 
+/** Largest PDF a teacher can upload (the server accepts 60 MB of base64 JSON ≈ 44 MB of file). */
+export const MAX_UPLOAD_BYTES = 44 * 1024 * 1024
+
 /**
  * Sessions API Service
  * Handles session endpoints:
@@ -78,8 +81,13 @@ export const sessionsApi = {
    * @param {string|number} id - Session ID
    * @param {File} file - Teacher explanation PDF
    * @param {Object|string} [extraData] - Optional payload options (e.g. { session_link: '' })
+   * @param {(percent: number) => void} [onProgress] - Called while the file uploads (0–100)
    */
-  async uploadExplanationPdf(id, file, extraData = {}) {
+  async uploadExplanationPdf(id, file, extraData = {}, onProgress) {
+    // The server takes up to 60 MB of JSON; a file is sent as base64 (about 4/3 of its size).
+    if (file.size > MAX_UPLOAD_BYTES) {
+      throw new Error(`This file is ${(file.size / 1048576).toFixed(0)} MB. The largest file you can upload is ${MAX_UPLOAD_BYTES / 1048576} MB — please compress the PDF and try again.`)
+    }
     const pdfDataUrl = await new Promise((resolve, reject) => {
       const reader = new FileReader()
       reader.onload = () => {
@@ -98,9 +106,15 @@ export const sessionsApi = {
         ? extraData
         : (extraData?.session_link ?? '')
 
+    // Big handwritten PDFs take longer than the usual 30 s on a slow connection: wait up to 10 minutes.
     return await axiosClient.post(`/api/teacher/sessions/${id}/explanation-pdf`, {
       teacher_explanation_pdf: pdfDataUrl,
       session_link,
+    }, {
+      timeout: 10 * 60 * 1000,
+      onUploadProgress: onProgress
+        ? (e) => { if (e.total) onProgress(Math.min(100, Math.round((e.loaded / e.total) * 100))) }
+        : undefined,
     })
   },
 }

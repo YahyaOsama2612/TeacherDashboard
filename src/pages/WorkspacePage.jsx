@@ -64,6 +64,7 @@ function SessionTab({ s }) {
   const { openModal, showToast, updateExplanationPdf } = useTeacherData()
   const [file, setFile] = useState(null)
   const [uploading, setUploading] = useState(false)
+  const [progress, setProgress] = useState(null)
   const [error, setError] = useState('')
   const input = useRef(null)
   const current = s.raw.teacher_explanation_pdf
@@ -80,7 +81,8 @@ function SessionTab({ s }) {
     setUploading(true)
     setError('')
     try {
-      const res = await sessionsApi.uploadExplanationPdf(s.id, file)
+      setProgress(0)
+      const res = await sessionsApi.uploadExplanationPdf(s.id, file, {}, setProgress)
       const url = res?.data?.teacher_explanation_pdf || res?.data?.session?.teacher_explanation_pdf || null
       if (url) updateExplanationPdf(s.id, url)
       setFile(null)
@@ -89,6 +91,7 @@ function SessionTab({ s }) {
       setError(err?.message || 'Upload failed.')
     } finally {
       setUploading(false)
+      setProgress(null)
     }
   }
 
@@ -152,7 +155,7 @@ function SessionTab({ s }) {
           <div className="flex gap-2 mt-3">
             <button onClick={() => setFile(null)} className="px-4 py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 hover:bg-gray-50 rounded-xl">Remove</button>
             <button onClick={upload} disabled={uploading} className="flex-grow px-4 py-2.5 text-sm font-bold text-white bg-math-red hover:bg-math-red-hover rounded-xl shadow-sm flex items-center justify-center gap-2 disabled:opacity-60">
-              <i className={`fa-solid ${uploading ? 'fa-circle-notch animate-spin' : 'fa-paper-plane'}`}></i> {uploading ? 'Uploading…' : 'Publish to students'}
+              <i className={`fa-solid ${uploading ? 'fa-circle-notch animate-spin' : 'fa-paper-plane'}`}></i> {uploading ? (progress !== null && progress < 100 ? `Uploading ${progress}%` : 'Saving…') : 'Publish to students'}
             </button>
           </div>
         )}

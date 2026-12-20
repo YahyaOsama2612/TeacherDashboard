@@ -18,6 +18,7 @@ export default function AfterClassModal({ session: s, onClose }) {
   const [file, setFile] = useState(null)
   const [link, setLink] = useState(s.raw.recordingLink || '')
   const [saving, setSaving] = useState(false)
+  const [progress, setProgress] = useState(null)
   const [error, setError] = useState('')
   const input = useRef(null)
 
@@ -37,7 +38,8 @@ export default function AfterClassModal({ session: s, onClose }) {
     setError('')
     try {
       if (file) {
-        const res = await sessionsApi.uploadExplanationPdf(s.id, file)
+        setProgress(0)
+        const res = await sessionsApi.uploadExplanationPdf(s.id, file, {}, setProgress)
         const url = res?.data?.teacher_explanation_pdf || null
         if (url) updateExplanationPdf(s.id, url)
       }
@@ -51,6 +53,7 @@ export default function AfterClassModal({ session: s, onClose }) {
       setError(err?.message || 'Could not save.')
     } finally {
       setSaving(false)
+      setProgress(null)
     }
   }
 
@@ -94,7 +97,7 @@ export default function AfterClassModal({ session: s, onClose }) {
       <div className="px-4 sm:px-6 py-4 bg-gray-50 border-t border-gray-100 flex justify-end gap-3 shrink-0">
         <button onClick={onClose} className="flex-1 sm:flex-none px-5 py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 hover:bg-gray-50 rounded-xl">Cancel</button>
         <button onClick={save} disabled={saving} className="flex-[2] sm:flex-none px-5 py-2.5 text-sm font-bold text-white bg-math-red hover:bg-math-red-hover rounded-xl shadow-sm flex items-center justify-center gap-2 disabled:opacity-60">
-          <i className={`fa-solid ${saving ? 'fa-circle-notch animate-spin' : 'fa-paper-plane'}`}></i> {saving ? 'Saving…' : 'Share with students'}
+          <i className={`fa-solid ${saving ? 'fa-circle-notch animate-spin' : 'fa-paper-plane'}`}></i> {saving ? (progress !== null && progress < 100 ? `Uploading ${progress}%` : 'Saving…') : 'Share with students'}
         </button>
       </div>
     </Modal>
