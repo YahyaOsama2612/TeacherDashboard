@@ -140,3 +140,4 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   .av-row { grid-template-columns: 1fr auto; } .av-row .av-track { grid-column: 1 / -1; grid-row: 2; } .av-head { display: none; } .av-edit { margin-left: 0; }
 }
 @media (min-width: 1024px) { .t-mbar, .t-sheet-wrap { display: none !important; } }
+

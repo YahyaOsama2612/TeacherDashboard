@@ -72,7 +72,7 @@ function NotificationBell() {
                 <span className="nt-icon"><i className={`fa-solid ${n.materialLink || n.materialFile ? 'fa-link' : 'fa-bell'}`}></i></span>
                 <span className="nt-body">
                   <span className="nt-text">{n.text}</span>
-                  <span className="nt-meta">{timeAgo(n.dateTime)} · MathPortal Admin</span>
+                  <span className="nt-meta">{timeAgo(n.dateTime)} · MathsHouse Admin</span>
                 </span>
                 {!n.isRead && <span className="nt-dot"></span>}
               </button>
@@ -97,7 +97,7 @@ export default function AppShell() {
   const todayCount = sessions.filter((s) => s.status === 'upcoming' && s.date === todayISO()).length
 
   useEffect(() => {
-    document.title = `${TITLES[tab] || 'Teacher'} · MathPortal Teacher`
+    document.title = `${TITLES[tab] || 'Teacher'} · MathsHouse Teacher`
     window.scrollTo(0, 0)
   }, [tab])
 
@@ -132,9 +132,9 @@ export default function AppShell() {
       {/* Sidebar (desktop) */}
       <aside className="t-side" aria-label="Teacher navigation">
         <div className="t-side-head flex items-center gap-3 px-5 h-16 border-b border-gray-100 shrink-0">
-          <img src="/favicon.svg" alt="MathPortal" className="w-9 h-9 rounded-lg shadow-sm" />
+          <img src="/favicon.svg" alt="MathsHouse" className="w-9 h-9 rounded-lg shadow-sm" />
           <div className="t-brand-txt leading-tight min-w-0">
-            <div className="font-bold text-lg text-gray-900 tracking-tight whitespace-nowrap">Math<span className="text-math-red">Portal</span></div>
+            <div className="font-bold text-lg text-gray-900 tracking-tight whitespace-nowrap">Maths<span className="text-math-red">House</span></div>
             <div className="text-[10px] font-bold text-gray-400 uppercase tracking-widest whitespace-nowrap">Teacher portal</div>
           </div>
         </div>
@@ -176,9 +176,9 @@ export default function AppShell() {
         <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16 gap-3">
             <div className="flex items-center gap-3 shrink-0 lg:hidden">
-              <img src="/favicon.svg" alt="MathPortal" className="w-8 h-8 rounded-lg shadow-sm" />
+              <img src="/favicon.svg" alt="MathsHouse" className="w-8 h-8 rounded-lg shadow-sm" />
               <span className="font-bold text-xl text-gray-950 tracking-tight">
-                Math<span className="text-math-red">Portal</span>{' '}
+                Maths<span className="text-math-red">House</span>{' '}
                 <span className="hidden sm:inline text-xs font-semibold px-2 py-0.5 rounded-full bg-math-red/10 text-math-red ml-1 align-middle">Teacher</span>
               </span>
             </div>
