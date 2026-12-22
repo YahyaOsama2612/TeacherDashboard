@@ -6,8 +6,9 @@ import { plural } from '../lib/format'
 import { RateStudentsForm, sessionMeta } from './modals/RateStudentsModal'
 import { useLive } from '../lib/live'
 
-/* Rating every student who JOINED a session is required (students who never pressed Join are not rated): when one of the
-   teacher's sessions is over and a student who joined has no rating yet, this window opens over every page and can't be closed until every student is
+/* After every session the teacher marks each student present or absent, and rates every student who was present
+   (stars + a comment; absent students aren't rated): when one of the teacher's sessions is over and a student is still
+   unmarked, or present without a rating, this window opens over every page and can't be closed until every student is
    rated with stars and a comment. Several sessions waiting → one after the other, oldest first.
    Not while the teacher is in a class (the workspace page) — it opens when they leave it.
    GET /api/teacher/sessions/student-ratings/pending */
@@ -44,7 +45,7 @@ export default function RequiredStudentRatings() {
           </p>
           <h3 id="req-rate-title" className="text-lg font-bold text-gray-900">Rate your students — {current.name}</h3>
           <p className="text-xs text-gray-500 mt-0.5">{sessionMeta(current)}</p>
-          <p className="text-xs text-gray-600 mt-2">Mark every student who joined present or absent and give each 1–5 stars{minComment ? ` and a comment (at least ${minComment} characters)` : '; a comment is optional'}. Students who didn&apos;t join aren&apos;t rated. Admins and the student&apos;s assistant see it.</p>
+          <p className="text-xs text-gray-600 mt-2">Mark every student present or absent. Give each student who was present 1–5 stars{minComment ? ` and a comment (at least ${minComment} characters)` : '; a comment is optional'} — absent students aren&apos;t rated. Admins and the student&apos;s assistant see it.</p>
         </div>
         <RateStudentsForm
           key={current.id}

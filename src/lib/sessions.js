@@ -41,9 +41,7 @@ export function mapSession(raw, now = new Date()) {
   if (raw.status === 'cancelled') status = 'cancelled'
   else if (endAt < now) status = 'completed'
 
-  // joined: pressed Join (or the admin marked present). Only they can be marked present/absent and rated.
-  // An older backend sends no flag: then everyone counts as joined (the old behaviour).
-  const students = (raw.students || []).map((s) => ({ id: s.id, name: s.name, avatar: s.avatar, attendance: s.attendance, joined: s.joined ?? true, chargeStatus: s.chargeStatus ?? null, liveBalance: s.liveBalance ?? null }))
+  const students = (raw.students || []).map((s) => ({ id: s.id, name: s.name, avatar: s.avatar, attendance: s.attendance, chargeStatus: s.chargeStatus ?? null, liveBalance: s.liveBalance ?? null }))
 
   return {
     id: raw.id,
@@ -113,18 +111,13 @@ export const hasNoBalance = (st) => !st.chargeStatus && st.liveBalance === 0
 export const hasStarted = (s) => s.status === 'completed' || (s.status === 'upcoming' && new Date(`${s.date}T${s.start}:00`) <= new Date())
 export const canTakeAttendance = (s) => s.status === 'completed' || (s.status === 'upcoming' && s.date <= todayISO())
 
-/** A student who never pressed Join: the teacher can't mark them or rate them. */
-export const didNotJoin = (st) => st.joined === false
-
 export function attCounts(s, record) {
-  const c = { present: 0, absent: 0, notJoined: 0 }
+  const c = { present: 0, absent: 0 }
   s.students.forEach((st) => {
-    if (didNotJoin(st)) { c.notJoined++; return }
     const v = record ? record[st.id] : st.attendance
     if (v === 'present' || v === 'absent') c[v]++
   })
   c.marked = c.present + c.absent
-  c.joined = s.students.length - c.notJoined
   return c
 }
 

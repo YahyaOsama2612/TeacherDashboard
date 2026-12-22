@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTeacherData } from '../../context/TeacherDataContext'
-import { attCounts, didNotJoin } from '../../lib/sessions'
+import { attCounts } from '../../lib/sessions'
 import { plural, relDay, fmtTime } from '../../lib/format'
 import { Avatar, Modal, ModalHeader } from '../ui'
 
@@ -19,13 +19,8 @@ export function AttendancePills({ session, record }) {
           <i className={`fa-solid ${ATT[k].icon} mr-1`}></i>{c[k]} {ATT[k].label}
         </span>
       ))}
-      {c.marked < c.joined && (
-        <span className="bg-gray-100 text-gray-500 text-[11px] font-bold px-2 py-0.5 rounded-md whitespace-nowrap">{c.joined - c.marked} not marked</span>
-      )}
-      {c.notJoined > 0 && (
-        <span className="bg-gray-100 text-gray-400 text-[11px] font-bold px-2 py-0.5 rounded-md whitespace-nowrap" title="They never pressed Join, so they aren't marked or rated">
-          <i className="fa-solid fa-user-slash mr-1"></i>{c.notJoined} {session.status === 'completed' ? "didn't join" : 'not joined yet'}
-        </span>
+      {c.marked < session.students.length && (
+        <span className="bg-gray-100 text-gray-500 text-[11px] font-bold px-2 py-0.5 rounded-md whitespace-nowrap">{session.students.length - c.marked} not marked</span>
       )}
     </>
   )
@@ -34,7 +29,7 @@ export function AttendancePills({ session, record }) {
 export default function AttendanceModal({ session, onClose }) {
   const { saveAttendance, showToast } = useTeacherData()
   const [draft, setDraft] = useState(() =>
-    Object.fromEntries(session.students.filter((s) => !didNotJoin(s) && ATT[s.attendance]).map((s) => [s.id, s.attendance])),
+    Object.fromEntries(session.students.filter((s) => ATT[s.attendance]).map((s) => [s.id, s.attendance])),
   )
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -45,12 +40,9 @@ export default function AttendanceModal({ session, onClose }) {
     else next[id] = k
     return next
   })
-  // only students who joined can be marked; one who never pressed Join gets neither Attended nor Absent
-  const markAll = (k) => setDraft(Object.fromEntries(session.students.filter((s) => !didNotJoin(s)).map((s) => [s.id, k])))
-  const joinedCount = session.students.filter((s) => !didNotJoin(s)).length
+  const markAll = (k) => setDraft(Object.fromEntries(session.students.map((s) => [s.id, k])))
 
   const save = async () => {
-    if (!joinedCount) { setError("Nobody has joined this session yet — there's no one to mark."); return }
     if (!Object.keys(draft).length) { setError('Mark at least one student.'); return }
     setSaving(true)
     setError('')
@@ -87,9 +79,8 @@ export default function AttendanceModal({ session, onClose }) {
         {session.students.length === 0 && <p className="text-sm text-gray-500 text-center py-6">No students are assigned to this session yet.</p>}
         {session.students.map((st) => {
           const v = draft[st.id]
-          const out = didNotJoin(st)
           return (
-            <div key={st.id} className={`flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-xl border border-gray-100 ${out ? 'bg-gray-50 opacity-75' : v ? 'bg-white' : 'bg-gray-50/60'}`}>
+            <div key={st.id} className={`flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-xl border border-gray-100 ${v ? 'bg-white' : 'bg-gray-50/60'}`}>
               <div className="flex items-center gap-3 min-w-0">
                 <Avatar name={st.name} />
                 <span className="text-sm font-bold text-gray-900 truncate">{st.name}</span>
@@ -104,11 +95,6 @@ export default function AttendanceModal({ session, onClose }) {
                   </span>
                 )}
               </div>
-              {out ? (
-                <span className="shrink-0 self-start sm:self-auto bg-gray-100 text-gray-500 text-xs font-bold px-3 py-1.5 rounded-lg whitespace-nowrap" title="They never pressed Join, so they can't be marked or rated">
-                  <i className="fa-solid fa-user-slash mr-1.5"></i>{session.status === 'completed' ? "Didn't join" : 'Not joined yet'}
-                </span>
-              ) : (
               <div className="flex gap-1.5" role="group" aria-label={`Attendance for ${st.name}`}>
                 {ATT_KEYS.map((k) => (
                   <button
@@ -121,13 +107,11 @@ export default function AttendanceModal({ session, onClose }) {
                   </button>
                 ))}
               </div>
-              )}
             </div>
           )
         })}
         <p className="text-[11px] text-gray-400 pt-2">
           <i className="fa-solid fa-circle-info mr-1"></i>
-          Only students who pressed Join can be marked; one who never joined shows “Didn't join” and isn't rated.
           Marking a student as attended uses one live session from their package (once per session) and unlocks the lesson content for them.
           A student with no sessions left is still marked attended, flagged as “Not paid”.
         </p>
