@@ -18,12 +18,13 @@ function StudentChips({ s }) {
   return (
     <div className="flex flex-wrap gap-2">
       {shown.map((st) => {
-        const k = ATT[st.attendance] ? st.attendance : null
+        const out = s.status === 'completed' && st.joined === false // never pressed Join: not marked, not rated
+        const k = !out && ATT[st.attendance] ? st.attendance : null
         const none = empty.has(st.id)
-        const cls = none ? 'bg-red-50 text-red-700 ring-1 ring-red-200 font-semibold' : k ? `${ATT[k].chip} font-semibold` : solo ? 'bg-math-red/10 text-math-red font-semibold' : 'bg-gray-100 text-gray-700 font-medium'
+        const cls = none ? 'bg-red-50 text-red-700 ring-1 ring-red-200 font-semibold' : out ? 'bg-gray-100 text-gray-400 font-medium line-through decoration-gray-300' : k ? `${ATT[k].chip} font-semibold` : solo ? 'bg-math-red/10 text-math-red font-semibold' : 'bg-gray-100 text-gray-700 font-medium'
         return (
-          <span key={st.id} className={`${cls} text-xs px-2.5 py-1 rounded-md`} title={none ? '0 live sessions left — not paid for this session' : k ? ATT[k].label : undefined}>
-            {none ? <i className="fa-solid fa-triangle-exclamation mr-1 text-[10px]"></i> : k && <i className={`fa-solid ${ATT[k].icon} mr-1 text-[10px]`}></i>}{st.name}
+          <span key={st.id} className={`${cls} text-xs px-2.5 py-1 rounded-md`} title={none ? '0 live sessions left — not paid for this session' : out ? "Didn't join" : k ? ATT[k].label : undefined}>
+            {none ? <i className="fa-solid fa-triangle-exclamation mr-1 text-[10px]"></i> : out ? <i className="fa-solid fa-user-slash mr-1 text-[10px]"></i> : k && <i className={`fa-solid ${ATT[k].icon} mr-1 text-[10px]`}></i>}{st.name}
           </span>
         )
       })}

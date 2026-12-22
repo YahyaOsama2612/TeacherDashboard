@@ -79,7 +79,9 @@ function SessionTab({ s }) {
               <Avatar name={st.name} />
               <span className="text-sm font-semibold text-gray-900 flex-grow truncate">{st.name}</span>
               {s.status === 'upcoming' && hasNoBalance(st) && st.attendance !== 'absent' && <span className="shrink-0 bg-red-50 text-red-700 text-[11px] font-bold px-2 py-0.5 rounded-md whitespace-nowrap"><i className="fa-solid fa-triangle-exclamation mr-1"></i>0 sessions left</span>}
-              {ATT[st.attendance] && <span className={`${ATT[st.attendance].chip} text-[11px] font-bold px-2 py-0.5 rounded-md`}><i className={`fa-solid ${ATT[st.attendance].icon} mr-1`}></i>{ATT[st.attendance].label}</span>}
+              {st.joined === false
+                ? (over && <span className="bg-gray-100 text-gray-500 text-[11px] font-bold px-2 py-0.5 rounded-md whitespace-nowrap"><i className="fa-solid fa-user-slash mr-1"></i>Didn&apos;t join</span>)
+                : ATT[st.attendance] && <span className={`${ATT[st.attendance].chip} text-[11px] font-bold px-2 py-0.5 rounded-md`}><i className={`fa-solid ${ATT[st.attendance].icon} mr-1`}></i>{ATT[st.attendance].label}</span>}
             </div>
           )) : <p className="text-sm text-gray-400">No students assigned yet.</p>}
         </div>

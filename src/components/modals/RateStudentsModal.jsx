@@ -5,8 +5,9 @@ import { useTeacherData } from '../../context/TeacherDataContext'
 import { fmtDate, fmtTime, plural } from '../../lib/format'
 import { Avatar, Modal, ModalHeader, Spinner } from '../ui'
 
-/* The teacher marks every student of a session present or absent and gives 1–5 stars (both required); a comment is optional.
-   RateStudentsForm is used by the required window (can't be closed) and by "Rate students" on a finished session. */
+/* The teacher marks every student who JOINED a session present or absent and gives 1–5 stars and a comment (all required;
+   the server says how long the comment must be). A student who never pressed Join isn't marked or rated: they're listed
+   apart as "didn't join". RateStudentsForm is used by the required window (can't be closed) and by "Rate students". */
 
 const ATT = {
   present: { label: 'Present', cls: 'bg-green-50 text-green-700 border-green-200' },
@@ -35,14 +36,18 @@ function StarPicker({ value, onChange, name }) {
 const marked = (a) => a === 'present' || a === 'absent'
 
 /** Attendance + stars (+ an optional comment) for every student; onSaved(result) after a save. */
-export function RateStudentsForm({ session, minComment = 0, onSaved, footerNote, saveLabel = 'Save ratings' }) {
+export function RateStudentsForm({ session: given, minComment = 0, onSaved, footerNote, saveLabel = 'Save ratings' }) {
+  // only students who joined (an older backend sends everyone without the flag)
+  const session = useMemo(() => ({ ...given, students: (given.students || []).filter((st) => st.joined !== false) }), [given])
+  const notJoined = given.notJoined || (given.students || []).filter((st) => st.joined === false)
   const [draft, setDraft] = useState(() => Object.fromEntries(session.students.map((st) => [st.id, {
     stars: st.rating?.stars || 0, comment: st.rating?.comment || '', attendance: marked(st.attendance) ? st.attendance : '',
   }])))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [tried, setTried] = useState(false)
-  const set = (id, patch) => setDraft((d) => ({ ...d, [id]: { ...d[id], ...patch } }))
+  // any change clears the "fill everything in" message (each card still shows what it's missing)
+  const set = (id, patch) => { setError(''); setDraft((d) => ({ ...d, [id]: { ...d[id], ...patch } })) }
   const commentOk = (id) => !minComment || (draft[id]?.comment || '').trim().length >= minComment
   const done = (id) => marked(draft[id]?.attendance) && draft[id]?.stars >= 1 && commentOk(id)
   const doneCount = session.students.filter((st) => done(st.id)).length
@@ -50,7 +55,7 @@ export function RateStudentsForm({ session, minComment = 0, onSaved, footerNote,
 
   const save = async () => {
     setTried(true)
-    if (!all) { setError(`Mark every student present or absent and give each 1–5 stars${minComment ? ` and at least ${minComment} characters` : ''}.`); return }
+    if (!all) { setError(`Mark every student present or absent and give each 1–5 stars${minComment ? ` and a comment of at least ${minComment} characters` : ''}.`); return }
     setSaving(true)
     setError('')
     try {
@@ -69,6 +74,13 @@ export function RateStudentsForm({ session, minComment = 0, onSaved, footerNote,
   return (
     <>
       <div className="p-4 sm:p-6 overflow-y-auto space-y-3">
+        {notJoined.length > 0 && (
+          <div className="rounded-xl bg-gray-50 border border-gray-200 px-4 py-3 text-xs text-gray-600">
+            <p className="font-bold text-gray-700"><i className="fa-solid fa-user-slash mr-1.5 text-gray-400"></i>Didn&apos;t join — not marked or rated</p>
+            <p className="mt-1">{notJoined.map((st) => st.name).join(', ')}</p>
+          </div>
+        )}
+        {session.students.length === 0 && <p className="text-sm text-gray-500 text-center py-4">Nobody joined this session, so there&apos;s no one to rate.</p>}
         {session.students.map((st) => {
           const d = draft[st.id] || { stars: 0, comment: '' }
           const short = (d.comment || '').trim().length
@@ -92,14 +104,14 @@ export function RateStudentsForm({ session, minComment = 0, onSaved, footerNote,
               {noAtt && <p className="text-[11px] font-semibold text-red-600 mb-1">Mark {st.name.split(' ')[0]} present or absent</p>}
               <StarPicker value={d.stars} name={st.name} onChange={(n) => set(st.id, { stars: n })} />
               <label className="block mt-2">
-                <span className="sr-only">Comment about {st.name} (optional)</span>
+                <span className="sr-only">Comment about {st.name}{minComment ? ' (required)' : ' (optional)'}</span>
                 <textarea value={d.comment} onChange={(e) => set(st.id, { comment: e.target.value })} rows={2} maxLength={2000}
-                  placeholder={d.attendance === 'absent' ? `Optional: why ${st.name.split(' ')[0]} was absent, what to catch up on…` : `Optional: how ${st.name.split(' ')[0]} did today — understanding, participation, what to work on…`}
+                  placeholder={d.attendance === 'absent' ? `${minComment ? '' : 'Optional: '}Why ${st.name.split(' ')[0]} left early or missed the class, what to catch up on…` : `${minComment ? '' : 'Optional: '}How ${st.name.split(' ')[0]} did today — understanding, participation, what to work on…`}
                   className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-math-red" />
               </label>
               {minComment > 0 ? (
                 <p className={`text-[11px] ${short && short < minComment ? 'text-red-600' : 'text-gray-400'}`}>
-                  {short < minComment ? `${minComment - short} more character${minComment - short === 1 ? '' : 's'} needed` : `${short} characters`}
+                  {short < minComment ? `Comment required — ${minComment - short} more character${minComment - short === 1 ? '' : 's'} needed` : `${short} characters`}
                 </p>
               ) : <p className="text-[11px] text-gray-400">Comment optional</p>}
             </div>
@@ -141,7 +153,7 @@ export default function RateStudentsModal({ session: card, onClose }) {
       <ModalHeader id="rate-title" title={title} icon="fa-solid fa-star" meta={s ? sessionMeta(s) : ''} onClose={onClose} />
       {state.loading ? <Spinner label="Loading students…" />
         : state.error ? <p className="p-6 text-sm text-red-600">{state.error}</p>
-        : !s?.students?.length ? <p className="p-6 text-sm text-gray-500">No students in this session.</p>
+        : !s?.students?.length && !s?.notJoined?.length ? <p className="p-6 text-sm text-gray-500">No students in this session.</p>
         : <RateStudentsForm session={s} minComment={state.minComment} onSaved={() => { showToast('Ratings saved', 'fa-star'); onClose() }} />}
     </Modal>
   )
