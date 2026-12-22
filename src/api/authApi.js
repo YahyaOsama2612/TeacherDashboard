@@ -1,4 +1,5 @@
 import axiosClient, { TOKEN_STORAGE_KEY, USER_STORAGE_KEY } from './axiosClient'
+import { stopLive } from '../lib/live'
 
 export const authApi = {
   /**
@@ -55,6 +56,7 @@ export const authApi = {
     } catch {
       // Ignore errors on logout endpoint
     } finally {
+      stopLive()
       localStorage.removeItem(TOKEN_STORAGE_KEY)
       localStorage.removeItem(USER_STORAGE_KEY)
     }

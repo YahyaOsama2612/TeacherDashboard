@@ -4,6 +4,7 @@ import { studentRatingsApi } from '../api/sessionsApi'
 import { useTeacherData } from '../context/TeacherDataContext'
 import { plural } from '../lib/format'
 import { RateStudentsForm, sessionMeta } from './modals/RateStudentsModal'
+import { useLive } from '../lib/live'
 
 /* Rating every student who JOINED a session is required (students who never pressed Join are not rated): when one of the
    teacher's sessions is over and a student who joined has no rating yet, this window opens over every page and can't be closed until every student is
@@ -23,6 +24,7 @@ export default function RequiredStudentRatings() {
 
   // on every page change (a class may have just ended) and every 2 minutes
   useEffect(() => { load() }, [load, pathname])
+  useLive(load)
   useEffect(() => {
     const t = setInterval(load, 2 * 60 * 1000)
     return () => clearInterval(t)

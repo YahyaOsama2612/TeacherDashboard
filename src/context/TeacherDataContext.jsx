@@ -2,6 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import sessionsApi from '../api/sessionsApi'
 import portalApi from '../api/portalApi'
 import { mapSession, byKey } from '../lib/sessions'
+import { BASE_URL, TOKEN_STORAGE_KEY } from '../api/axiosClient'
+import { startLive, useLive } from '../lib/live'
 
 const TeacherDataContext = createContext(null)
 
@@ -61,6 +63,10 @@ export function TeacherDataProvider({ children }) {
   useEffect(() => {
     refreshAll()
   }, [refreshAll])
+
+  // live updates (lib/live.js): a session booked or moved, a student who joined, a request answered → at once
+  useEffect(() => { startLive(BASE_URL, localStorage.getItem(TOKEN_STORAGE_KEY)) }, [])
+  useLive(() => Promise.all([loadNotifications(), loadSessions(), loadRequests()]).catch(() => {}))
 
   // Re-evaluate upcoming/completed every minute. Every 2 minutes (and when the tab is opened again)
   // pull notifications, sessions and requests, so a session the admin handed to another teacher,
