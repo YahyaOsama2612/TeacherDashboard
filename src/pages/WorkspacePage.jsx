@@ -1,10 +1,8 @@
-import { DOC_ACCEPT, isDocFile } from '../lib/docs'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useTeacherData } from '../context/TeacherDataContext'
-import sessionsApi from '../api/sessionsApi'
 import axiosClient from '../api/axiosClient'
-import { typeOf, canTakeAttendance, hasNoBalance } from '../lib/sessions'
+import { typeOf, canTakeAttendance, hasNoBalance, hasStarted } from '../lib/sessions'
 import { BalanceWarning } from '../components/SessionCard'
 import { fmtTime, plural, relDay } from '../lib/format'
 import { Avatar, Spinner } from '../components/ui'
@@ -12,6 +10,7 @@ import { ATT, AttendancePills } from '../components/modals/AttendanceModal'
 import DocList from '../components/DocList'
 import DocViewer from '../components/DocViewer'
 import LessonVideos from '../components/LessonVideos'
+import TeacherFiles from '../components/TeacherFiles'
 
 /** After class: the recording link (Google Drive), shared with the students who attended. */
 function RecordingBlock({ s }) {
@@ -29,7 +28,7 @@ function RecordingBlock({ s }) {
     try {
       const res = await axiosClient.put(`/api/teacher/sessions/${s.id}/recording`, { recordingLink: link.trim() || null })
       updateRecordingLink(s.id, res?.data?.recordingLink ?? (link.trim() || null))
-      showToast(link.trim() ? 'Recording shared with your students' : 'Recording link removed', 'fa-paper-plane')
+      showToast(link.trim() ? 'Link shared with your students' : 'Link removed', 'fa-paper-plane')
     } catch (err) {
       setError(err?.message || 'Could not save.')
     } finally {
@@ -38,7 +37,7 @@ function RecordingBlock({ s }) {
   }
   return (
     <div>
-      <h3 className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">Class recording (Google Drive link)</h3>
+      <h3 className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">Link for students (Google Drive — recording or material)</h3>
       {saved && (
         <a href={saved} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 p-3 rounded-xl border border-green-100 bg-green-50/60 mb-2">
           <i className="fa-solid fa-circle-play text-math-success"></i>
@@ -61,39 +60,7 @@ function RecordingBlock({ s }) {
 
 function SessionTab({ s }) {
   const over = s.status === 'completed'
-  const { openModal, showToast, updateExplanationPdf } = useTeacherData()
-  const [file, setFile] = useState(null)
-  const [uploading, setUploading] = useState(false)
-  const [progress, setProgress] = useState(null)
-  const [error, setError] = useState('')
-  const input = useRef(null)
-  const current = s.raw.teacher_explanation_pdf
-
-  const pick = (f) => {
-    if (!f) return
-    if (!isDocFile(f)) { setError('Please choose a PDF or PowerPoint (PPTX) file.'); return }
-    setError('')
-    setFile(f)
-  }
-
-  const upload = async () => {
-    if (!file) return
-    setUploading(true)
-    setError('')
-    try {
-      setProgress(0)
-      const res = await sessionsApi.uploadExplanationPdf(s.id, file, {}, setProgress)
-      const url = res?.data?.teacher_explanation_pdf || res?.data?.session?.teacher_explanation_pdf || null
-      if (url) updateExplanationPdf(s.id, url)
-      setFile(null)
-      showToast('Explanation PDF published to students', 'fa-paper-plane')
-    } catch (err) {
-      setError(err?.message || 'Upload failed.')
-    } finally {
-      setUploading(false)
-      setProgress(null)
-    }
-  }
+  const { openModal } = useTeacherData()
 
   return (
     <div className="space-y-6">
@@ -131,36 +98,11 @@ function SessionTab({ s }) {
       </div>}
 
       <div>
-        <h3 className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">{over ? 'Your handwritten notes PDF' : 'Your explanation PDF'}</h3>
-        {current && !file && (
-          <a href={current} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 p-3 rounded-xl border border-green-100 bg-green-50/60 mb-2">
-            <i className="fa-solid fa-file-pdf text-math-success"></i>
-            <span className="text-sm font-semibold text-gray-800 flex-grow">Published to students</span>
-            <i className="fa-solid fa-up-right-from-square text-xs text-gray-400"></i>
-          </a>
-        )}
-        <button
-          onClick={() => input.current?.click()}
-          onDragOver={(e) => e.preventDefault()}
-          onDrop={(e) => { e.preventDefault(); pick(e.dataTransfer.files?.[0]) }}
-          className="w-full border-2 border-dashed border-gray-300 hover:border-math-red hover:bg-red-50/40 rounded-xl p-5 text-center transition-colors"
-        >
-          <i className="fa-solid fa-cloud-arrow-up text-2xl text-gray-400 mb-2"></i>
-          <p className="text-sm font-semibold text-gray-700">{file ? file.name : current ? 'Replace the PDF' : 'Drop a PDF or click to choose'}</p>
-          <p className="text-[11px] text-gray-400">{over ? 'Students who attended see it on their session page' : 'Students see it after the session'}</p>
-        </button>
-        <input ref={input} type="file" accept={DOC_ACCEPT} className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
-        {error && <p className="text-xs font-semibold text-red-600 mt-2" role="alert">{error}</p>}
-        {file && (
-          <div className="flex gap-2 mt-3">
-            <button onClick={() => setFile(null)} className="px-4 py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 hover:bg-gray-50 rounded-xl">Remove</button>
-            <button onClick={upload} disabled={uploading} className="flex-grow px-4 py-2.5 text-sm font-bold text-white bg-math-red hover:bg-math-red-hover rounded-xl shadow-sm flex items-center justify-center gap-2 disabled:opacity-60">
-              <i className={`fa-solid ${uploading ? 'fa-circle-notch animate-spin' : 'fa-paper-plane'}`}></i> {uploading ? (progress !== null && progress < 100 ? `Uploading ${progress}%` : 'Saving…') : 'Publish to students'}
-            </button>
-          </div>
-        )}
+        <h3 className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">{over ? 'Your files (handwritten notes, extra sheets…)' : 'Your files'}</h3>
+        <TeacherFiles s={s} hint={over ? 'Students who attended see them on their session page' : 'Students see them after the session'} />
       </div>
-      {over && <RecordingBlock s={s} />}
+      {/* the Drive link opens as soon as the class starts — not only after its scheduled end */}
+      {hasStarted(s) && <RecordingBlock s={s} />}
     </div>
   )
 }

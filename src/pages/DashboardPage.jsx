@@ -72,7 +72,10 @@ function NextUp({ dayISO, dayLabel }) {
           <div className="flex flex-wrap gap-2 mt-5">
             <button onClick={() => navigate(`/workspace/${up.id}`)} className="t-hero-btn solid">Enter Workspace <i className="fa-solid fa-arrow-right"></i></button>
             {up.meeting
-              ? <a href={up.meeting} target="_blank" rel="noopener noreferrer" className="t-hero-btn ghost"><i className="fa-solid fa-video"></i> Start meeting</a>
+              ? <>
+                  <a href={up.meeting} target="_blank" rel="noopener noreferrer" className="t-hero-btn ghost"><i className="fa-solid fa-video"></i> Start meeting</a>
+                  <button onClick={() => openModal('link', up.id)} className="t-hero-btn ghost" title="Meeting ended early? Send students a new link"><i className="fa-solid fa-pen"></i> Change link</button>
+                </>
               : <button onClick={() => openModal('link', up.id)} className="t-hero-btn ghost"><i className="fa-solid fa-link"></i> Add meeting link</button>}
             <button onClick={() => openModal('materials', up.id)} className="t-hero-btn ghost"><i className="fa-regular fa-eye"></i> Materials ({up.docs.length})</button>
             <button onClick={() => openModal('attendance', up.id)} disabled={!canTakeAttendance(up)} title={canTakeAttendance(up) ? undefined : 'Attendance opens on the session day'} className="t-hero-btn ghost"><i className="fa-solid fa-clipboard-user"></i> Attendance</button>

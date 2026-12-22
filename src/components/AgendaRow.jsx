@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import { useTeacherData } from '../context/TeacherDataContext'
-import { typeOf, avgRating, canTakeAttendance, durMin } from '../lib/sessions'
+import { typeOf, avgRating, canTakeAttendance, durMin, hasStarted } from '../lib/sessions'
 import { fmtDur, fmtTime, plural } from '../lib/format'
 import { ProgramBadge, StatusBadge, Stars, TypeBadge } from './ui'
 
@@ -19,9 +19,13 @@ export default function AgendaRow({ s }) {
     actions = (
       <>
         {s.meeting
-          ? <a href={s.meeting} target="_blank" rel="noopener noreferrer" className="t-ico" title="Start meeting" aria-label="Start meeting"><i className="fa-solid fa-video"></i></a>
+          ? <>
+              <a href={s.meeting} target="_blank" rel="noopener noreferrer" className="t-ico" title="Start meeting" aria-label="Start meeting"><i className="fa-solid fa-video"></i></a>
+              <button onClick={() => openModal('link', s.id)} className="t-ico" title="Change meeting link" aria-label="Change meeting link"><i className="fa-solid fa-pen"></i></button>
+            </>
           : <button onClick={() => openModal('link', s.id)} className="t-ico" title="Add meeting link" aria-label="Add meeting link"><i className="fa-solid fa-link"></i></button>}
         <button onClick={() => openModal('materials', s.id)} className="t-ico" title={`Materials (${s.docs.length})`} aria-label="Materials"><i className="fa-regular fa-eye"></i></button>
+        {hasStarted(s) && <button onClick={() => openModal('afterclass', s.id)} className="t-ico" title="Files & Drive link for students" aria-label="Files and Drive link"><i className="fa-solid fa-flag-checkered"></i></button>}
         <button onClick={() => openModal('attendance', s.id)} disabled={!canTakeAttendance(s)} className="t-ico" title={canTakeAttendance(s) ? 'Attendance' : 'Attendance opens on the session day'} aria-label="Attendance"><i className="fa-solid fa-clipboard-user"></i></button>
         {pendingCancel
           ? <span className="t-ico" title="Cancellation requested — waiting for admin" style={{ color: '#b45309', borderColor: '#fde68a', background: '#fffbeb' }}><i className="fa-solid fa-hourglass-half"></i></span>
@@ -34,7 +38,7 @@ export default function AgendaRow({ s }) {
       <>
         {n > 0 && <span className="hidden sm:flex items-center gap-1.5 mr-1"><Stars value={a} /><b className="text-sm text-gray-900">{a.toFixed(1)}</b></span>}
         <button onClick={() => openModal('attendance', s.id)} className="t-ico" title="Attendance" aria-label="Attendance"><i className="fa-solid fa-clipboard-user"></i></button>
-        <button onClick={() => openModal('afterclass', s.id)} className="t-ico" title="Notes & recording" aria-label="Notes and recording"><i className="fa-solid fa-flag-checkered"></i></button>
+        <button onClick={() => openModal('afterclass', s.id)} className="t-ico" title="Files & Drive link for students" aria-label="Files and Drive link"><i className="fa-solid fa-flag-checkered"></i></button>
         <button onClick={() => openModal('ratestudents', s.id)} className="t-ico" title="Rate students" aria-label="Rate students"><i className="fa-solid fa-user-pen"></i></button>
         {n > 0 && <button onClick={() => openModal('feedback', s.id)} className="inline-flex items-center gap-1.5 h-[34px] px-3 rounded-[10px] border border-green-200 bg-green-50 text-math-success text-xs font-bold hover:bg-green-100"><i className="fa-solid fa-star text-[10px]"></i> Feedback</button>}
       </>

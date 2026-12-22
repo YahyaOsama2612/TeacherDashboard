@@ -87,7 +87,8 @@ export function sessionDocs(raw) {
   })
   add(raw.session_pdf, 'Session worksheet', 'Student copy', 'Official')
   add(raw.session_answers_pdf, 'Model answers', 'Teacher copy', 'Official')
-  add(raw.teacher_explanation_pdf, 'Your explanation PDF', 'Published to students', 'Teacher')
+  const mine = raw.teacher_files?.length ? raw.teacher_files : raw.teacher_explanation_pdf ? [{ url: raw.teacher_explanation_pdf, name: 'Your explanation PDF' }] : []
+  mine.forEach((f, i) => add(f.url, mine.length > 1 ? `Your file ${i + 1} — ${f.name}` : f.name || 'Your explanation PDF', 'Published to students', 'Teacher'))
   return docs
 }
 
@@ -106,6 +107,8 @@ export const noBalanceStudents = (s) => (s.status === 'upcoming'
 export const hasNoBalance = (st) => !st.chargeStatus && st.liveBalance === 0
 
 /** Attendance can be taken on the session day and after it. */
+/** The session has begun (or is over): from then on the teacher can share files and the Drive link. */
+export const hasStarted = (s) => s.status === 'completed' || (s.status === 'upcoming' && new Date(`${s.date}T${s.start}:00`) <= new Date())
 export const canTakeAttendance = (s) => s.status === 'completed' || (s.status === 'upcoming' && s.date <= todayISO())
 
 export function attCounts(s, record) {

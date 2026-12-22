@@ -18,8 +18,8 @@ export default function MeetingLinkModal({ session, onClose }) {
     }
     setSaving(true)
     try {
-      await setMeetingLink(session.id, value)
-      showToast(value ? 'Meeting link published to students' : 'Meeting link removed')
+      const res = await setMeetingLink(session.id, value)
+      showToast(res?.message || (value ? 'Meeting link published to students' : 'Meeting link removed'))
       onClose()
     } catch (err) {
       setError(err?.message || 'Could not save the link.')
@@ -33,6 +33,12 @@ export default function MeetingLinkModal({ session, onClose }) {
       <ModalHeader id="link-title" title="Set Virtual Class Link" icon="fa-solid fa-video" onClose={onClose} />
       <div className="p-6 overflow-y-auto">
         <p className="text-sm text-gray-600 mb-4">Paste Zoom or Google Meet link below. Students will see it instantly in their dashboard.</p>
+        {session.meeting && (
+          <div className="bg-amber-50 border border-amber-100 rounded-xl px-3 py-2 mb-4 text-xs text-amber-800">
+            <i className="fa-solid fa-circle-info mr-1"></i>
+            Meeting ended before the session time? Paste a new link here. Students who already joined get a notification and press <b>Rejoin</b> — they are not charged again.
+          </div>
+        )}
         <div className="mb-2 relative">
           <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
             <i className="fa-solid fa-link text-gray-400"></i>

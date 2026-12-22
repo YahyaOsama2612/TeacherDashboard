@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useAuth } from '../hooks/useAuth'
+import MathBackdrop from './MathBackdrop'
 
 /* Teacher sign-in — "Geometric" design: a red screen with slowly turning outline shapes, the sign-in card
    in the middle and four detail cards about the teacher's day around it (two on each side).
@@ -116,13 +117,7 @@ export default function LoginPage() {
     <div className="tg">
       <style>{CSS}</style>
 
-      {/* outline shapes */}
-      <div className="tg-shape tg-turn" style={{ width: 760, height: 760, left: -260, top: -300, borderRadius: '50%', border: '1.5px solid rgba(255,255,255,.14)' }} aria-hidden="true" />
-      <div className="tg-shape" style={{ width: 520, height: 520, left: -140, top: -180, borderRadius: '50%', border: '1.5px dashed rgba(255,255,255,.12)' }} aria-hidden="true" />
-      <div className="tg-shape tg-turn-r" style={{ width: 300, height: 300, right: '8%', bottom: -90, border: '1.5px solid rgba(255,255,255,.16)' }} aria-hidden="true" />
-      <svg className="tg-shape tg-bob" width="260" height="230" viewBox="0 0 260 230" style={{ right: '12%', top: '7%' }} aria-hidden="true"><polygon points="130,8 252,222 8,222" fill="none" stroke="rgba(255,255,255,.16)" strokeWidth="1.5" /></svg>
-      <p className="tg-shape tg-glyph" style={{ left: '4%', top: '44%', fontSize: 120 }} aria-hidden="true">∑</p>
-      <p className="tg-shape tg-glyph" style={{ right: '4%', top: '50%', fontSize: 150 }} aria-hidden="true">π</p>
+      <MathBackdrop />
 
       <div className="tg-fit">
         <Details side="left" />
@@ -203,7 +198,7 @@ export default function LoginPage() {
 
 const CSS = `
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-.tg{font-family:Inter,system-ui,sans-serif;color:#1f2937;height:100vh;height:100dvh;overflow:hidden;position:relative;background:#7d0a0a;display:flex;align-items:center;justify-content:center;padding:24px;text-align:left}
+.tg{font-family:Inter,system-ui,sans-serif;color:#1f2937;height:100vh;height:100dvh;overflow:hidden;position:relative;isolation:isolate;background:#5a0707;display:flex;align-items:center;justify-content:center;padding:24px;text-align:left}
 .tg *{box-sizing:border-box}
 .tg p{margin:0}
 .tg-shape{position:absolute;pointer-events:none}
@@ -211,7 +206,7 @@ const CSS = `
 .tg-turn{animation:tg-turn 60s linear infinite}
 .tg-turn-r{animation:tg-turn 80s linear infinite reverse}
 .tg-bob{animation:tg-bob 7s ease-in-out infinite}
-.tg-fit{position:relative;width:100%;max-width:1240px;display:grid;grid-template-columns:minmax(0,1fr) 430px minmax(0,1fr);gap:28px;align-items:center}
+.tg-fit{position:relative;z-index:1;width:100%;max-width:1240px;display:grid;grid-template-columns:minmax(0,1fr) 430px minmax(0,1fr);gap:28px;align-items:center}
 .tg-col{display:grid;gap:16px}
 .tg-col-l{transform:translateY(-14px)}
 .tg-col-r{transform:translateY(14px)}
@@ -269,6 +264,19 @@ const CSS = `
 @keyframes tg-star{from{opacity:0;transform:scale(.3) rotate(-30deg)}to{opacity:1;transform:none}}
 @keyframes tg-pulse{0%{box-shadow:0 0 0 0 rgba(134,239,172,.7)}100%{box-shadow:0 0 0 10px rgba(134,239,172,0)}}
 @keyframes tg-spin{to{transform:rotate(360deg)}}
+.tg-field{height:56px;font-size:16px;padding:0 16px;border-radius:14px}
+.tg-label{font-size:14px}
+.tg-show{height:50px;font-size:13px}
+.tg-btn{height:56px;font-size:16px}
+.tg-sub{font-size:15px}
+.tg-h1{font-size:31px}
+.tg-fit{grid-template-columns:minmax(0,1fr) 470px minmax(0,1fr)}
+.tg-card{padding:34px 36px}
+/* bigger when there's room: the whole sign-in grows on large screens (it still never scrolls) */
+@media (min-height:880px) and (min-width:1280px){.tg-fit{zoom:1.08}}
+@media (min-height:980px) and (min-width:1560px){.tg-fit{zoom:1.18}}
+@media (min-height:1120px) and (min-width:1880px){.tg-fit{zoom:1.3}}
+@media (min-height:1300px) and (min-width:2300px){.tg-fit{zoom:1.5}}
 /* one window, never a scrollbar */
 @media (max-height:820px){.tg-fit{zoom:.94}}
 @media (max-height:740px){.tg-fit{zoom:.86}}

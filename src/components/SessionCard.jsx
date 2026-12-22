@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import { useTeacherData } from '../context/TeacherDataContext'
-import { typeOf, avgRating, canTakeAttendance, attCounts, noBalanceStudents } from '../lib/sessions'
+import { typeOf, avgRating, canTakeAttendance, attCounts, noBalanceStudents, hasStarted } from '../lib/sessions'
 import { fmtDate, fmtTime, plural, todayISO } from '../lib/format'
 import { SMALL_BTN, StatusBadge, Stars } from './ui'
 import { ATT, AttendancePills } from './modals/AttendanceModal'
@@ -117,8 +117,8 @@ function CardActions({ s }) {
 function AfterClassPanel({ s }) {
   const { openModal } = useTeacherData()
   const items = [
-    ['fa-solid fa-file-pen', 'Notes PDF', !!s.raw.teacher_explanation_pdf],
-    ['fa-solid fa-circle-play', 'Recording', !!s.raw.recordingLink],
+    ['fa-solid fa-file-pen', (s.raw.teacher_files?.length || 0) > 1 ? `${s.raw.teacher_files.length} files` : 'Your files', !!(s.raw.teacher_files?.length || s.raw.teacher_explanation_pdf)],
+    ['fa-solid fa-link', 'Drive link', !!s.raw.recordingLink],
   ]
   const shared = items.filter((x) => x[2]).length
   const done = shared === items.length
@@ -127,7 +127,7 @@ function AfterClassPanel({ s }) {
       type="button"
       onClick={() => openModal('afterclass', s.id)}
       className={`w-full text-left bg-white rounded-xl border ${done ? 'border-green-100' : 'border-amber-200'} p-3 mb-3 hover:border-math-red hover:shadow-sm transition-all group`}
-      title="Share your handwritten PDF and the class recording"
+      title="Share your files and the Drive link with your students"
     >
       <div className="flex items-center justify-between gap-2 mb-2">
         <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider flex items-center gap-1.5 min-w-0">
@@ -192,7 +192,8 @@ export default function SessionCard({ s }) {
     return (
       <div className="bg-white rounded-2xl p-5 shadow-card border border-gray-100 flex flex-col hover:shadow-md transition-shadow">
         {head}
-        <div className="mb-4 flex-grow">{students}<div className="mt-4"><MeetingBlock s={s} /></div></div>
+        <div className="mb-4 flex-grow">{students}<div className="mt-4"><MeetingBlock s={s} />
+        {hasStarted(s) && <div className="mt-3"><AfterClassPanel s={s} /></div>}</div></div>
         <CardActions s={s} />
         <CancelRow s={s} />
         <button

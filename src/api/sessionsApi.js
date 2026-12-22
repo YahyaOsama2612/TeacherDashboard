@@ -83,6 +83,33 @@ export const sessionsApi = {
    * @param {Object|string} [extraData] - Optional payload options (e.g. { session_link: '' })
    * @param {(percent: number) => void} [onProgress] - Called while the file uploads (0–100)
    */
+  /** GET /api/teacher/sessions/:id/files → { files: [{ id, url, name }] } (file 1 first) */
+  async listFiles(id) {
+    return await axiosClient.get(`/api/teacher/sessions/${id}/files`)
+  },
+
+  /** POST /api/teacher/sessions/:id/files — adds one more PDF / PPTX → { files } */
+  async addFile(id, file, onProgress) {
+    if (file.size > MAX_UPLOAD_BYTES) {
+      throw new Error(`“${file.name}” is ${(file.size / 1048576).toFixed(0)} MB. The largest file you can upload is ${MAX_UPLOAD_BYTES / 1048576} MB — please compress it and try again.`)
+    }
+    const dataUrl = await new Promise((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onload = () => (typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error(`Could not read “${file.name}”.`)))
+      reader.onerror = () => reject(reader.error || new Error(`Could not read “${file.name}”.`))
+      reader.readAsDataURL(file)
+    })
+    return await axiosClient.post(`/api/teacher/sessions/${id}/files`, { file: dataUrl, name: file.name }, {
+      timeout: 10 * 60 * 1000,
+      onUploadProgress: onProgress ? (e) => { if (e.total) onProgress(Math.min(100, Math.round((e.loaded / e.total) * 100))) } : undefined,
+    })
+  },
+
+  /** DELETE /api/teacher/sessions/:id/files/:fileId ("main" = file 1) → { files } */
+  async removeFile(id, fileId) {
+    return await axiosClient.delete(`/api/teacher/sessions/${id}/files/${fileId}`)
+  },
+
   async uploadExplanationPdf(id, file, extraData = {}, onProgress) {
     // The server takes up to 60 MB of JSON; a file is sent as base64 (about 4/3 of its size).
     if (file.size > MAX_UPLOAD_BYTES) {

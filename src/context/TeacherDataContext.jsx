@@ -95,8 +95,9 @@ export function TeacherDataProvider({ children }) {
 
   // ── actions ─────────────────────────────────────────────
   const setMeetingLink = useCallback(async (sessionId, link) => {
-    await portalApi.setMeetingLink(sessionId, link)
+    const r = await portalApi.setMeetingLink(sessionId, link)
     setRawSessions((list) => list.map((s) => (s.id === sessionId ? { ...s, sessionLink: link || null } : s)))
+    return r?.data // { message, sessionLink, notified }
   }, [])
 
   const saveAttendance = useCallback(async (sessionId, record) => {
@@ -136,6 +137,10 @@ export function TeacherDataProvider({ children }) {
   const updateExplanationPdf = useCallback((sessionId, url) => {
     setRawSessions((list) => list.map((s) => (s.id === sessionId ? { ...s, teacher_explanation_pdf: url } : s)))
   }, [])
+  /** the teacher's files after an upload / removal (file 1 is also teacher_explanation_pdf) */
+  const updateTeacherFiles = useCallback((sessionId, files) => {
+    setRawSessions((list) => list.map((s) => (s.id === sessionId ? { ...s, teacher_files: files, teacher_explanation_pdf: files[0]?.url || null } : s)))
+  }, [])
   const updateRecordingLink = useCallback((sessionId, link) => {
     setRawSessions((list) => list.map((s) => (s.id === sessionId ? { ...s, recordingLink: link } : s)))
   }, [])
@@ -145,7 +150,7 @@ export function TeacherDataProvider({ children }) {
     sessions, byId, nextSession, requests, cancelRequests, pendingRequests,
     notifications, unreadNotifications, profile,
     setMeetingLink, saveAttendance, requestCancellation, requestCover, withdrawRequest,
-    markNotificationsRead, updateExplanationPdf, updateRecordingLink,
+    markNotificationsRead, updateExplanationPdf, updateTeacherFiles, updateRecordingLink,
     toast, showToast,
     modal, openModal: (kind, sessionId) => setModal({ kind, sessionId }), closeModal: () => setModal(null),
   }
