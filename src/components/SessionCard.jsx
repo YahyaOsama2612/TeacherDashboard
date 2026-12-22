@@ -226,9 +226,6 @@ export default function SessionCard({ s }) {
         </div>
         <AfterClassPanel s={s} />
         <CardActions s={s} />
-        <button onClick={() => openModal('ratestudents', s.id)} className="w-full bg-white border-2 border-amber-400 text-amber-700 hover:bg-amber-400 hover:text-white font-medium py-2.5 rounded-xl transition-colors flex justify-center items-center gap-2 mb-2">
-          <i className="fa-solid fa-user-pen"></i> Rate students
-        </button>
         {n > 0 && (
           <button onClick={() => openModal('feedback', s.id)} className="w-full bg-white border-2 border-math-success text-math-success hover:bg-math-success hover:text-white font-medium py-2.5 rounded-xl transition-colors flex justify-center items-center gap-2 mb-2">
             <i className="fa-solid fa-star"></i> View Ratings &amp; Feedback

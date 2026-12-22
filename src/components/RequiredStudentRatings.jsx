@@ -43,7 +43,7 @@ export default function RequiredStudentRatings() {
           <p className="text-[11px] font-extrabold uppercase tracking-wider text-amber-700 mb-1">
             <i className="fa-solid fa-lock mr-1"></i> Required after every session{more ? ` · ${plural(more, 'more session')} waiting` : ''}
           </p>
-          <h3 id="req-rate-title" className="text-lg font-bold text-gray-900">Rate your students — {current.name}</h3>
+          <h3 id="req-rate-title" className="text-lg font-bold text-gray-900">Take attendance — {current.name}</h3>
           <p className="text-xs text-gray-500 mt-0.5">{sessionMeta(current)}</p>
           <p className="text-xs text-gray-600 mt-2">Mark every student present or absent. Give each student who was present 1–5 stars{minComment ? ` and a comment (at least ${minComment} characters)` : '; a comment is optional'} — absent students aren&apos;t rated. Admins and the student&apos;s assistant see it.</p>
         </div>

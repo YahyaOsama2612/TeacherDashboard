@@ -16,7 +16,7 @@ const ATT = {
 }
 const STAR_WORDS = ['', 'Needs a lot of help', 'Below expectations', 'Okay', 'Good', 'Excellent']
 
-function StarPicker({ value, onChange, name }) {
+export function StarPicker({ value, onChange, name }) {
   const [hover, setHover] = useState(0)
   const shown = hover || value
   return (
