@@ -22,22 +22,35 @@ const loadPdfjs = () => {
   return pdfjsPromise
 }
 
-/** Width (and height) of the scroll area, updated on resize — page and slide sizes follow it. */
+/** Width of the scroll area — pages and slides are drawn for it. A small change (a scrollbar, the pen /
+ *  handwriting panel or the on-screen keyboard opening, browser bars showing on a tap) is ignored: pages
+ *  scale with CSS, so a tap or a pen stroke never redraws the file and sends the teacher back to page 1.
+ *  The height is kept in a ref (read when the slides are first drawn), so it never redraws anything. */
+const REDRAW_AT = 0.15 // redraw only when the width changes by 15 % or more (e.g. full screen, rotating)
 function useSize(ref) {
-  const [size, setSize] = useState({ w: 0, h: 0 })
+  const [w, setW] = useState(0)
+  const h = useRef(0)
   useEffect(() => {
     const el = ref.current
     if (!el) return undefined
     let t
     const ro = new ResizeObserver(([entry]) => {
       clearTimeout(t)
-      t = setTimeout(() => setSize({ w: Math.floor(entry.contentRect.width), h: Math.floor(entry.contentRect.height) }), 120)
+      t = setTimeout(() => {
+        const nw = Math.floor(entry.contentRect.width)
+        h.current = Math.floor(entry.contentRect.height)
+        setW((old) => (!old || !nw || Math.abs(nw - old) / old >= REDRAW_AT ? nw : old))
+      }, 120)
     })
     ro.observe(el)
     return () => { clearTimeout(t); ro.disconnect() }
   }, [ref])
-  return size
+  return { w, hRef: h }
 }
+
+/** Where the reader is in a scroll box (0…1), to come back there after a redraw. */
+const spot = (box) => (box && box.scrollHeight > box.clientHeight ? box.scrollTop / (box.scrollHeight - box.clientHeight) : 0)
+const goTo = (box, at) => { if (box && at > 0) box.scrollTop = at * (box.scrollHeight - box.clientHeight) }
 
 function PdfPages({ data, width, onError }) {
   const host = useRef(null)
@@ -74,6 +87,8 @@ function PdfPages({ data, width, onError }) {
     const ratio = Math.min(window.devicePixelRatio || 1, doc.numPages > 40 ? 1.5 : 2)
     const tasks = new Map() // page number → render task
     const drawn = new Set()
+    const root = el.closest('.overflow-auto')
+    const at = el.childElementCount ? spot(root) : 0 // redraw (e.g. full screen): stay on the same page
     el.replaceChildren()
 
     const draw = async (frame, n) => {
@@ -87,7 +102,7 @@ function PdfPages({ data, width, onError }) {
         canvas.width = Math.floor(vp.width)
         canvas.height = Math.floor(vp.height)
         canvas.className = 'w-full h-full block'
-        frame.style.height = `${Math.floor(vp.height / ratio)}px`
+        frame.style.aspectRatio = `${vp.width} / ${vp.height}` // this page's own shape; scales with the width
         frame.replaceChildren(canvas)
         const t = page.render({ canvasContext: canvas.getContext('2d'), viewport: vp })
         tasks.set(n, t)
@@ -110,24 +125,24 @@ function PdfPages({ data, width, onError }) {
         if (e.isIntersecting) draw(e.target, n)
         else free(e.target, n)
       })
-    }, { root: el.closest('.overflow-auto'), rootMargin: '1200px 0px' })
+    }, { root, rootMargin: '1200px 0px' })
 
     ;(async () => {
       // frame size from page 1 (pages are re-sized once drawn if they differ)
       const first = await doc.getPage(1)
       if (cancelled) return
       const v1 = first.getViewport({ scale: 1 })
-      const h = Math.floor((pageW / v1.width) * v1.height)
       for (let n = 1; n <= doc.numPages; n++) {
         const frame = document.createElement('div')
         frame.dataset.page = String(n)
         frame.className = 'bg-white shadow-lg max-w-full'
         frame.style.width = `${pageW}px`
-        frame.style.height = `${h}px`
+        frame.style.aspectRatio = `${v1.width} / ${v1.height}` // pages scale with the width, no redraw needed
         frame.setAttribute('aria-label', `Page ${n} of ${doc.numPages}`)
         el.appendChild(frame)
         io.observe(frame)
       }
+      goTo(root, at)
     })()
 
     return () => {
@@ -142,13 +157,18 @@ function PdfPages({ data, width, onError }) {
   return <div ref={host} className="flex flex-col items-center gap-4 py-4"></div>
 }
 
-function Slides({ data, width, height, onError }) {
+/** The box that scrolls the slide list (pptx-preview's own, else the viewer's). */
+const slideBox = (el) => [...el.querySelectorAll('*')].find((n) => n.scrollHeight > n.clientHeight + 4 && /(auto|scroll)/.test(getComputedStyle(n).overflowY)) || el.closest('.overflow-auto')
+
+function Slides({ data, width, heightRef, onError }) {
   const host = useRef(null)
   useEffect(() => {
     const el = host.current
     if (!el || !width) return undefined
     let alive = true
     let viewer = null
+    const at = el.childElementCount ? spot(slideBox(el)) : 0 // redraw (e.g. full screen): stay on the same slide
+    const height = heightRef.current
     el.replaceChildren()
     const w = Math.min(width - 32, MAX_W)
     import('pptx-preview')
@@ -158,9 +178,10 @@ function Slides({ data, width, height, onError }) {
         viewer = init(el, { width: w, height: Math.max(Math.round((w * 9) / 16), (height || 0) - 32), mode: 'list' })
         return viewer.preview(data.slice(0))
       })
+      .then(() => { if (alive && at) requestAnimationFrame(() => goTo(slideBox(el), at)) })
       .catch(() => alive && onError())
-    return () => { alive = false; try { viewer?.destroy() } catch { /* already gone */ } el.replaceChildren() }
-  }, [data, width, height, onError])
+    return () => { alive = false; try { viewer?.destroy() } catch { /* already gone */ } }
+  }, [data, width, heightRef, onError])
   return <div ref={host} className="pptx-host flex justify-center py-4"></div>
 }
 
@@ -171,7 +192,7 @@ const Loading = ({ label = 'Loading file…' }) => (
 export default function DocViewer({ url, title = 'Session file' }) {
   const frame = useRef(null)
   const scroller = useRef(null)
-  const { w: width, h: height } = useSize(scroller)
+  const { w: width, hRef: heightRef } = useSize(scroller)
   const slides = isSlides(url)
   const [state, setState] = useState({ data: null, loading: true, error: false })
   const [full, setFull] = useState(false) // real full screen or the CSS fallback (iPhone)
@@ -244,7 +265,7 @@ export default function DocViewer({ url, title = 'Session file' }) {
               <p className={`text-sm ${isFull ? 'text-gray-300' : 'text-gray-500'}`}>This file can&apos;t be shown here. Ask the admin to upload it again{slides ? ' as .pptx or PDF' : ''}.</p>
             </div>
           )
-          : slides ? <Slides data={state.data} width={width} height={height} onError={onError} />
+          : slides ? <Slides data={state.data} width={width} heightRef={heightRef} onError={onError} />
           : <PdfPages data={state.data} width={width} onError={onError} />}
       </div>
     </div>
