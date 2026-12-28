@@ -1,7 +1,22 @@
 import axiosClient from './axiosClient'
 
-/** Largest PDF a teacher can upload (the server accepts 60 MB of base64 JSON ≈ 44 MB of file). */
-export const MAX_UPLOAD_BYTES = 44 * 1024 * 1024
+/** Largest PDF / PowerPoint a teacher can upload (the server takes up to 200 MB per file). */
+export const MAX_UPLOAD_BYTES = 200 * 1024 * 1024
+
+const tooBig = (file) => {
+  if (file.size > MAX_UPLOAD_BYTES) {
+    throw new Error(`“${file.name}” is ${(file.size / 1048576).toFixed(0)} MB. The largest file you can upload is ${MAX_UPLOAD_BYTES / 1048576} MB — please compress it and try again.`)
+  }
+}
+
+/** Sends a file as a normal upload (not base64). Big files on a slow connection take long: wait up to 30 minutes. */
+const postFile = (url, form, onProgress) => axiosClient.post(url, form, {
+  headers: { 'Content-Type': 'multipart/form-data' }, // axios adds the boundary
+  timeout: 30 * 60 * 1000,
+  onUploadProgress: onProgress
+    ? (e) => { if (e.total) onProgress(Math.min(100, Math.round((e.loaded / e.total) * 100))) }
+    : undefined,
+})
 
 /**
  * Sessions API Service
@@ -88,21 +103,13 @@ export const sessionsApi = {
     return await axiosClient.get(`/api/teacher/sessions/${id}/files`)
   },
 
-  /** POST /api/teacher/sessions/:id/files — adds one more PDF / PPTX → { files } */
+  /** POST /api/teacher/sessions/:id/files — adds one more PDF / PPTX (sent as a file) → { files } */
   async addFile(id, file, onProgress) {
-    if (file.size > MAX_UPLOAD_BYTES) {
-      throw new Error(`“${file.name}” is ${(file.size / 1048576).toFixed(0)} MB. The largest file you can upload is ${MAX_UPLOAD_BYTES / 1048576} MB — please compress it and try again.`)
-    }
-    const dataUrl = await new Promise((resolve, reject) => {
-      const reader = new FileReader()
-      reader.onload = () => (typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error(`Could not read “${file.name}”.`)))
-      reader.onerror = () => reject(reader.error || new Error(`Could not read “${file.name}”.`))
-      reader.readAsDataURL(file)
-    })
-    return await axiosClient.post(`/api/teacher/sessions/${id}/files`, { file: dataUrl, name: file.name }, {
-      timeout: 10 * 60 * 1000,
-      onUploadProgress: onProgress ? (e) => { if (e.total) onProgress(Math.min(100, Math.round((e.loaded / e.total) * 100))) } : undefined,
-    })
+    tooBig(file)
+    const form = new FormData()
+    form.append('name', file.name)
+    form.append('file', file)
+    return await postFile(`/api/teacher/sessions/${id}/files`, form, onProgress)
   },
 
   /** DELETE /api/teacher/sessions/:id/files/:fileId ("main" = file 1) → { files } */
@@ -111,38 +118,15 @@ export const sessionsApi = {
   },
 
   async uploadExplanationPdf(id, file, extraData = {}, onProgress) {
-    // The server takes up to 60 MB of JSON; a file is sent as base64 (about 4/3 of its size).
-    if (file.size > MAX_UPLOAD_BYTES) {
-      throw new Error(`This file is ${(file.size / 1048576).toFixed(0)} MB. The largest file you can upload is ${MAX_UPLOAD_BYTES / 1048576} MB — please compress the PDF and try again.`)
-    }
-    const pdfDataUrl = await new Promise((resolve, reject) => {
-      const reader = new FileReader()
-      reader.onload = () => {
-        if (typeof reader.result !== 'string') {
-          reject(new Error('Could not read the selected PDF.'))
-          return
-        }
-        resolve(reader.result)
-      }
-      reader.onerror = () => reject(reader.error || new Error('Could not read the selected PDF.'))
-      reader.readAsDataURL(file)
-    })
-
+    tooBig(file)
     const session_link =
       typeof extraData === 'string'
         ? extraData
         : (extraData?.session_link ?? '')
-
-    // Big handwritten PDFs take longer than the usual 30 s on a slow connection: wait up to 10 minutes.
-    return await axiosClient.post(`/api/teacher/sessions/${id}/explanation-pdf`, {
-      teacher_explanation_pdf: pdfDataUrl,
-      session_link,
-    }, {
-      timeout: 10 * 60 * 1000,
-      onUploadProgress: onProgress
-        ? (e) => { if (e.total) onProgress(Math.min(100, Math.round((e.loaded / e.total) * 100))) }
-        : undefined,
-    })
+    const form = new FormData()
+    if (session_link) form.append('session_link', session_link)
+    form.append('teacher_explanation_pdf', file)
+    return await postFile(`/api/teacher/sessions/${id}/explanation-pdf`, form, onProgress)
   },
 }
 
