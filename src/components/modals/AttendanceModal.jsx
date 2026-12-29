@@ -5,6 +5,7 @@ import { attCounts, hasStarted } from '../../lib/sessions'
 import { plural, relDay, fmtTime } from '../../lib/format'
 import { Avatar, Modal, ModalHeader } from '../ui'
 import { StarPicker } from './RateStudentsModal'
+import QuickPhrases from '../QuickPhrases'
 
 export const ATT = {
   present: { label: 'Attended', icon: 'fa-check', on: 'bg-math-success text-white border-math-success', chip: 'bg-green-50 text-green-700' },
@@ -167,6 +168,7 @@ export default function AttendanceModal({ session, onClose }) {
               {v !== 'absent' && ratingsReady && (
                 <div className="mt-3 pt-3 border-t border-gray-100">
                   <StarPicker value={r.stars} name={st.name} onChange={(n) => setStar(st.id, { stars: n })} />
+                  <QuickPhrases comment={r.comment} name={st.name} onChange={(c) => setStar(st.id, { comment: c })} />
                   <label className="block mt-2">
                     <span className="sr-only">Comment about {st.name}{minComment ? ' (required)' : ''}</span>
                     <textarea value={r.comment} onChange={(e) => setStar(st.id, { comment: e.target.value })} rows={2} maxLength={2000}

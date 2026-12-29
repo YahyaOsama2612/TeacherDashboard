@@ -4,6 +4,7 @@ import { portalApi } from '../../api/portalApi'
 import { useTeacherData } from '../../context/TeacherDataContext'
 import { fmtDate, fmtTime, plural } from '../../lib/format'
 import { Avatar, Modal, ModalHeader, Spinner } from '../ui'
+import QuickPhrases from '../QuickPhrases'
 
 /* The teacher marks every student of a session present or absent (required). A student marked PRESENT also gets
    1–5 stars and a comment (both required; the server says how long the comment must be). A student marked ABSENT gets
@@ -101,6 +102,7 @@ export function RateStudentsForm({ session, minComment = 0, onSaved, footerNote,
               ) : (
                 <>
                   <StarPicker value={d.stars} name={st.name} onChange={(n) => set(st.id, { stars: n })} />
+                  <QuickPhrases comment={d.comment} name={st.name} onChange={(c) => set(st.id, { comment: c })} />
                   <label className="block mt-2">
                     <span className="sr-only">Comment about {st.name}{minComment ? ' (required)' : ' (optional)'}</span>
                     <textarea value={d.comment} onChange={(e) => set(st.id, { comment: e.target.value })} rows={2} maxLength={2000}

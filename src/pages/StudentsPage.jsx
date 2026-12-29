@@ -4,6 +4,8 @@ import { useTeacherData } from '../context/TeacherDataContext'
 import { byKey } from '../lib/sessions'
 import { fmtTime, plural, relDay } from '../lib/format'
 import { Avatar, Chip, EmptyState, ProgramBadge, SELECT, TypeBadge } from '../components/ui'
+import ScoreSheetModal from '../components/modals/ScoreSheetModal'
+import StudentNotesModal from '../components/modals/StudentNotesModal'
 
 /* My Students — every student in this teacher's sessions, built from GET /api/teacher/sessions
    (each session already lists its students with their attendance). No extra API call. */
@@ -52,7 +54,7 @@ const ATT = {
   absent: ['Absent', 'bg-red-50 text-red-700 border-red-200'],
 }
 
-function StudentCard({ st, open, onToggle, onOpenSession }) {
+function StudentCard({ st, open, onToggle, onOpenSession, onScoreSheet, onNotes }) {
   const barColor = st.rate == null ? 'bg-gray-300' : st.rate >= 85 ? 'bg-emerald-500' : st.rate >= LOW_ATTENDANCE ? 'bg-amber-400' : 'bg-math-red'
   return (
     <article className="bg-white rounded-2xl border border-gray-200 shadow-card flex flex-col overflow-hidden">
@@ -109,9 +111,19 @@ function StudentCard({ st, open, onToggle, onOpenSession }) {
         </div>
       </div>
 
-      <button onClick={onToggle} aria-expanded={open} className="w-full py-3 text-xs font-bold text-math-red hover:bg-red-50 border-t border-gray-100 transition-colors">
-        {open ? 'Hide sessions' : `Show all ${plural(st.total, 'session')}`} <i className={`fa-solid fa-chevron-${open ? 'up' : 'down'} ml-1`}></i>
-      </button>
+      <div className="px-5 pb-4">
+        <button onClick={onNotes} className="w-full rounded-xl border border-gray-200 py-2.5 text-xs font-bold text-gray-700 hover:border-math-red hover:text-math-red transition-colors">
+          <i className="fa-solid fa-note-sticky mr-1.5"></i> Notes &amp; history
+        </button>
+      </div>
+      <div className="grid grid-cols-2 border-t border-gray-100 divide-x divide-gray-100">
+        <button onClick={onScoreSheet} className="py-3 text-xs font-bold text-math-red hover:bg-red-50 transition-colors">
+          <i className="fa-solid fa-table-list mr-1"></i> Score sheet
+        </button>
+        <button onClick={onToggle} aria-expanded={open} className="py-3 text-xs font-bold text-gray-600 hover:bg-gray-50 transition-colors">
+          {open ? 'Hide sessions' : `All ${plural(st.total, 'session')}`} <i className={`fa-solid fa-chevron-${open ? 'up' : 'down'} ml-1`}></i>
+        </button>
+      </div>
       {open && (
         <ul className="border-t border-gray-100 bg-gray-50/60 divide-y divide-gray-100 max-h-72 overflow-y-auto">
           {st.history.map(({ s, attendance }) => {
@@ -142,6 +154,8 @@ export default function StudentsPage() {
   const [view, setView] = useState('all')
   const [sort, setSort] = useState('name')
   const [expanded, setExpanded] = useState(() => new Set())
+  const [sheetFor, setSheetFor] = useState(null) // the student whose score sheet is open
+  const [notesFor, setNotesFor] = useState(null) // the student whose notes & history are open
 
   const students = useMemo(() => buildStudents(sessions), [sessions])
   const programs = useMemo(() => [...new Set(students.flatMap((s) => s.programs))].sort(), [students])
@@ -222,12 +236,16 @@ export default function StudentsPage() {
               open={expanded.has(st.id)}
               onToggle={() => setExpanded((e) => { const n = new Set(e); if (n.has(st.id)) n.delete(st.id); else n.add(st.id); return n })}
               onOpenSession={openSession}
+              onScoreSheet={() => setSheetFor(st)}
+              onNotes={() => setNotesFor(st)}
             />
           ))
           : <EmptyState icon="fa-solid fa-user-graduate"
               title={students.length ? 'No students match' : 'No students yet'}
               text={students.length ? 'Try another search, program or filter.' : 'Students appear here once they are added to your sessions.'} />}
       </div>
+      {sheetFor && <ScoreSheetModal student={sheetFor} onClose={() => setSheetFor(null)} />}
+      {notesFor && <StudentNotesModal student={notesFor} onClose={() => setNotesFor(null)} />}
     </section>
   )
 }

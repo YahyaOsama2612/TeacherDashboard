@@ -7,6 +7,8 @@ import { BalanceWarning } from '../components/SessionCard'
 import { fmtTime, plural, relDay } from '../lib/format'
 import { Avatar, Spinner } from '../components/ui'
 import { ATT, AttendancePills } from '../components/modals/AttendanceModal'
+import ScoreSheetModal from '../components/modals/ScoreSheetModal'
+import StudentNotesModal from '../components/modals/StudentNotesModal'
 import DocList from '../components/DocList'
 import DocViewer from '../components/DocViewer'
 import LessonVideos from '../components/LessonVideos'
@@ -61,6 +63,8 @@ function RecordingBlock({ s }) {
 function SessionTab({ s }) {
   const over = s.status === 'completed'
   const { openModal } = useTeacherData()
+  const [sheetFor, setSheetFor] = useState(null) // the student whose score sheet is open
+  const [notesFor, setNotesFor] = useState(null) // the student whose notes & history are open
 
   return (
     <div className="space-y-6">
@@ -80,9 +84,19 @@ function SessionTab({ s }) {
               <span className="text-sm font-semibold text-gray-900 flex-grow truncate">{st.name}</span>
               {s.status === 'upcoming' && hasNoBalance(st) && st.attendance !== 'absent' && <span className="shrink-0 bg-red-50 text-red-700 text-[11px] font-bold px-2 py-0.5 rounded-md whitespace-nowrap"><i className="fa-solid fa-triangle-exclamation mr-1"></i>0 sessions left</span>}
               {ATT[st.attendance] && <span className={`${ATT[st.attendance].chip} text-[11px] font-bold px-2 py-0.5 rounded-md`}><i className={`fa-solid ${ATT[st.attendance].icon} mr-1`}></i>{ATT[st.attendance].label}</span>}
+              <button type="button" onClick={() => setSheetFor(st)} title={`Score sheet of ${st.name}`} aria-label={`Score sheet of ${st.name}`}
+                className="shrink-0 text-[11px] font-bold text-math-red border border-red-100 bg-white hover:bg-red-50 px-2 py-0.5 rounded-md whitespace-nowrap">
+                <i className="fa-solid fa-table-list mr-1"></i>Score sheet
+              </button>
+              <button type="button" onClick={() => setNotesFor(st)} title={`Notes on ${st.name}`} aria-label={`Notes on ${st.name}`}
+                className="shrink-0 text-[11px] font-bold text-gray-700 border border-gray-200 bg-white hover:border-math-red hover:text-math-red px-2 py-0.5 rounded-md whitespace-nowrap">
+                <i className="fa-solid fa-note-sticky mr-1"></i>Notes
+              </button>
             </div>
           )) : <p className="text-sm text-gray-400">No students assigned yet.</p>}
         </div>
+        {sheetFor && <ScoreSheetModal student={sheetFor} onClose={() => setSheetFor(null)} />}
+        {notesFor && <StudentNotesModal student={notesFor} onClose={() => setNotesFor(null)} />}
       </div>
 
       {!over && <div>

@@ -16,6 +16,31 @@ export const portalApi = {
     return axiosClient.put(`/api/teacher/sessions/${sessionId}/attendance`, { attendance })
   },
 
+  /** GET /api/teacher/students/:studentId/score-sheet — attendance per lesson, H.W quizzes, extra homework, exams */
+  getScoreSheet(studentId) {
+    return axiosClient.get(`/api/teacher/students/${studentId}/score-sheet`)
+  },
+  /** Notes on a student (append-only: add, never edit) — GET → { notes }, POST { body, category, forStudent } */
+  getStudentNotes(studentId) {
+    return axiosClient.get(`/api/teacher/students/${studentId}/notes`)
+  },
+  addStudentNote(studentId, note) {
+    return axiosClient.post(`/api/teacher/students/${studentId}/notes`, note)
+  },
+  /** The student's timeline & history → { summary, events } */
+  getStudentTimeline(studentId) {
+    return axiosClient.get(`/api/teacher/students/${studentId}/timeline`)
+  },
+
+  /** The student's own reports, read-only: kind = 'quizzes' (Subjects) | 'exams' | 'diagnostic-exam' */
+  getStudentReport(studentId, kind, courseId) {
+    return axiosClient.get(`/api/teacher/students/${studentId}/report/${kind}`, { params: courseId ? { courseId } : {} })
+  },
+  /** The student's extra homework (Quiz 3–4 of each lesson on the sheet) */
+  getStudentExtraHomework(studentId) {
+    return axiosClient.get(`/api/teacher/students/${studentId}/extra-homework`)
+  },
+
   // ── Requests ──────────────────────────────────────────────
   getRequests() {
     return axiosClient.get('/api/teacher/requests')
